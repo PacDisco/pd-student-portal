@@ -2297,6 +2297,76 @@
         text-align: left;
       }
     }
+
+    /* FLIGHT DETAILS — alert banner + form (VISAS, FLIGHTS & INSURANCE tab) */
+    .flight-alert {
+      display: none;
+      max-width: 1000px;
+      margin: 20px auto 0;
+      padding: 14px 20px;
+      background: #fdecea;
+      border: 1px solid #f5c2bd;
+      border-left: 5px solid #c0392b;
+      color: #212121;
+      font-size: 14px;
+      line-height: 1.5;
+      cursor: pointer;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .flight-alert.show { display: flex; }
+    .flight-alert strong { color: #c0392b; }
+    .flight-alert-btn {
+      flex-shrink: 0;
+      background: #c0392b; color: #fff; border: 0; padding: 9px 16px;
+      font-size: 11px; letter-spacing: 1px; font-weight: 600; cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+    @media (max-width: 1048px) { .flight-alert { margin: 20px 24px 0; } }
+    @media (max-width: 600px)  { .flight-alert { flex-direction: column; align-items: flex-start; } }
+
+    .info-section--alert { border-top-color: #c0392b; }
+    .fd-status { font-size: 13px; padding: 10px 14px; margin-bottom: 18px; }
+    .fd-status--todo { background: #fdecea; color: #8e2a20; }
+    .fd-status--done { background: #eaf6ee; color: #1e6b3a; }
+    .fd-status--review { background: #fff6e0; color: #6b4a00; }
+    .fd-photo { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+    .fd-photo-preview { width: 160px; max-height: 120px; object-fit: contain; border: 1px solid #e5e7eb; background: #f8f8f8; display: none; }
+    .fd-photo-meta { font-size: 13px; color: #444; }
+    .fd-photo-pill { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .5px; padding: 3px 8px; border-radius: 10px; margin-bottom: 6px; }
+    .fd-photo-pill--pending_review { background: #fff6e0; color: #6b4a00; }
+    .fd-photo-pill--verified { background: #eaf6ee; color: #1e6b3a; }
+    .fd-photo-pill--rejected { background: #fdecea; color: #8e2a20; }
+    .fd-form fieldset { border: 0; padding: 0; margin: 0 0 22px; }
+    .fd-form legend { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #288195; margin-bottom: 10px; padding: 0; }
+    .fd-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .fd-field label { display: block; font-size: 12px; font-weight: 600; color: #444; margin-bottom: 5px; }
+    .fd-field .fd-hint { font-size: 12px; color: #777; margin-top: 4px; }
+    .fd-field input, .fd-field select, .fd-field textarea {
+      width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px;
+      border: 1px solid #cfd4da; border-radius: 3px; font-family: inherit; background: #fff;
+    }
+    .fd-field textarea { min-height: 70px; resize: vertical; }
+    .fd-field input:focus, .fd-field select:focus, .fd-field textarea:focus { outline: 2px solid #55BBD2; outline-offset: 0; border-color: #55BBD2; }
+    .fd-field.fd-invalid input, .fd-field.fd-invalid select, .fd-field.fd-invalid textarea { border-color: #c0392b; }
+    .fd-error { color: #c0392b; font-size: 12px; margin-top: 4px; }
+    .fd-warn { color: #8a5a00; background: #fff6e0; font-size: 12px; margin-top: 6px; padding: 6px 8px; }
+    .fd-ff-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; margin-bottom: 8px; align-items: center; }
+    .fd-link-btn { background: none; border: 0; color: #3B5998; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; font-family: inherit; }
+    .fd-field label.fd-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; font-weight: 400; color: #212121; margin: 6px 0 16px; cursor: pointer; }
+    .fd-field label.fd-consent input { width: auto; margin-top: 3px; flex-shrink: 0; }
+    .fd-ff-row input {
+      width: 100%; box-sizing: border-box; padding: 9px 10px; font-size: 14px;
+      border: 1px solid #cfd4da; border-radius: 3px; font-family: inherit; background: #fff;
+    }
+    @media (max-width: 600px) { .fd-ff-row { grid-template-columns: 1fr; } }
+    .fd-submit {
+      background: #288195; color: #fff; border: 0; padding: 12px 22px; font-size: 12px;
+      letter-spacing: 1px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif;
+    }
+    .fd-submit[disabled] { opacity: 0.6; cursor: default; }
+    .fd-result { margin-top: 12px; font-size: 13px; }
   </style>
 </head>
 
@@ -2313,6 +2383,11 @@
   </div>
 </header>
 
+<div id="flightAlert" class="flight-alert" role="alert" onclick="loadSection('destination_overview_content')">
+  <span><strong>Flight details needed.</strong> <span id="flightAlertText">We need your passport and flight preferences before our travel agent can book your flights.</span></span>
+  <button type="button" class="flight-alert-btn">ADD FLIGHT DETAILS</button>
+</div>
+
 <div class="grid">
 
   <div class="tile" onclick="loadSection('trip_information_content')">
@@ -2327,6 +2402,7 @@
   <div id="insuranceTile" class="tile" onclick="loadSection('destination_overview_content')">
     VISAS, FLIGHTS & INSURANCE
     <span id="insuranceBadge" class="tile-badge tile-badge--alert" style="display:none;">INSURANCE</span>
+    <span id="flightBadge" class="tile-badge tile-badge--alert" style="display:none; top:auto; bottom:8px;">FLIGHT DETAILS</span>
   </div>
 
   <div class="tile" onclick="loadSection('travel_information_content')">
@@ -3335,11 +3411,412 @@
     let seen = null;
     try { seen = localStorage.getItem(insuranceSeenKey()); } catch (e) { /* private mode: show it */ }
     badge.style.display = seen ? "none" : "inline-block";
-    if (tile) tile.classList.toggle("tile--alert", !seen);
+    if (tile) tile.classList.toggle("tile--alert", !seen || flightDetailsState.status === "incomplete");
   }
   function markInsuranceSeen() {
     try { localStorage.setItem(insuranceSeenKey(), new Date().toISOString()); } catch (e) { /* ignore */ }
     applyInsuranceBadge();
+  }
+
+  // ---------------------------------------------------------------------------
+  // FLIGHT DETAILS — the form on VISAS, FLIGHTS & INSURANCE, plus the red
+  // banner and tile badge that stay up until it has been submitted.
+  // Data lives on the student's HubSpot contact (netlify/functions/flight-details.js).
+  // ---------------------------------------------------------------------------
+  let flightDetailsState = { status: null, data: null };
+
+  async function checkFlightDetailsStatus() {
+    try {
+      const res = await fetch(`/.netlify/functions/flight-details?${enrolmentQuery()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      flightDetailsState = { status: data.status, data };
+    } catch (e) {
+      console.warn("[flight-details] status check failed", e);
+    }
+    applyFlightDetailsAlert();
+  }
+
+  // No nagging alumni: the alert only shows while the program hasn't ended.
+  // The form itself stays available on the tab either way.
+  function programStillAhead() {
+    const end = portalData && portalData.program_end_date;
+    if (!end) return true;
+    const d = /^\d+$/.test(String(end)) ? new Date(Number(end)) : new Date(String(end).slice(0, 10) + "T23:59:59Z");
+    return isNaN(d) || d >= new Date();
+  }
+
+  function applyFlightDetailsAlert() {
+    const incomplete = flightDetailsState.status === "incomplete" && programStillAhead();
+    const banner = document.getElementById("flightAlert");
+    const badge = document.getElementById("flightBadge");
+    if (banner) {
+      banner.classList.toggle("show", incomplete);
+      const txt = document.getElementById("flightAlertText");
+      const d = flightDetailsState.data;
+      const det = (d && d.details) || {};
+      const whose = d && d.onBehalf && d.studentName ? `${d.studentName}'s` : "your";
+      if (txt && det.photoStatus === "rejected") {
+        txt.textContent = `We couldn't verify ${whose} passport photo${det.photoRejectReason ? ": " + det.photoRejectReason.replace(/[.\s]+$/, "") : ""}. Please upload a new one.`;
+      } else if (txt && d && d.onBehalf && d.studentName) {
+        txt.textContent = `We need ${d.studentName}'s passport and flight preferences before our travel agent can book their flights.`;
+      }
+    }
+    if (badge) badge.style.display = incomplete ? "inline-block" : "none";
+    applyInsuranceBadge();
+  }
+
+  function flightDetailsSectionHtml() {
+    return `
+      <div class="info-section" id="flightDetailsSection">
+        <div class="info-section-label">FLIGHT BOOKING DETAILS</div>
+        <div class="info-section-body" id="flightDetailsMount">
+          <div style="font-size:13px; color:#999; letter-spacing:1px;">LOADING...</div>
+        </div>
+      </div>`;
+  }
+
+  async function mountFlightDetailsForm() {
+    const mount = document.getElementById("flightDetailsMount");
+    if (!mount) return;
+    // Always refetch so the form shows what's saved now, not at page load.
+    await checkFlightDetailsStatus();
+    const data = flightDetailsState.data;
+    if (!data) {
+      mount.innerHTML = `<p>We couldn't load the flight details form. Please refresh the page, or contact the Pacific Discovery team.</p>`;
+      return;
+    }
+    if (data.status === "unavailable") {
+      const section = document.getElementById("flightDetailsSection");
+      if (data.message) mount.innerHTML = `<p>${attrEsc(data.message)}</p>`;
+      else if (section) section.remove();
+      return;
+    }
+    mount.innerHTML = renderFlightDetailsForm(data);
+    const sec = document.getElementById("flightDetailsSection");
+    if (sec) sec.classList.toggle("info-section--alert", data.status === "incomplete");
+    wireFlightDetailsForm(mount, data);
+  }
+
+  function renderFlightDetailsForm(data) {
+    const d = data.details || {};
+    const o = data.options || {};
+    const who = data.onBehalf && data.studentName ? data.studentName : "you";
+    const whose = data.onBehalf && data.studentName ? `${data.studentName}'s` : "your";
+    const opt = (list, cur, ph) =>
+      (ph ? `<option value="">${ph}</option>` : "") +
+      list.map(x => {
+        const v = typeof x === "string" ? x : x.value;
+        const l = typeof x === "string" ? x : x.label;
+        return `<option value="${attrEsc(v)}"${v === cur ? " selected" : ""}>${attrEsc(l)}</option>`;
+      }).join("");
+    const field = (name, label, inner, hint) => `
+      <div class="fd-field" data-field="${name}">
+        <label for="fd_${name}">${label}</label>
+        ${inner}
+        ${hint ? `<div class="fd-hint">${hint}</div>` : ""}
+      </div>`;
+    const input = (name, val, extra = "") =>
+      `<input id="fd_${name}" name="${name}" value="${attrEsc(val || "")}" ${extra}>`;
+
+    let status;
+    const when = d.submittedAt ? new Date(d.submittedAt) : null;
+    const w = when && !isNaN(when) ? ` on ${when.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}` : "";
+    if (data.status === "complete") {
+      status = `<div class="fd-status fd-status--done">Thanks, ${whose} flight details are complete and the passport photo has been accepted (last updated${w}). You can update them below at any time.</div>`;
+    } else if (data.status === "in_review") {
+      status = `<div class="fd-status fd-status--review">Thanks, we have ${whose} flight details (last updated${w}). We're checking that the photo is a passport photo page. This usually takes a minute, but can take up to 15 minutes. Check back here, and you'll only need to do anything if we ask for a new photo.</div>`;
+    } else if (d.photoStatus === "rejected") {
+      status = `<div class="fd-status fd-status--todo"><strong>Please upload a new passport photo.</strong> We couldn't verify the last one${d.photoRejectReason ? ": " + attrEsc(d.photoRejectReason.replace(/[.\s]+$/, "")) : ""}.</div>`;
+    } else {
+      status = `<div class="fd-status fd-status--todo"><strong>Required.</strong> Our travel agent, xtravel, needs these details before they can book ${data.onBehalf ? "flights for " + attrEsc(who) : "your flights"}. Copy everything exactly as it appears on ${whose} passport.</div>`;
+    }
+
+    const ff = (d.frequentFlyer && d.frequentFlyer.length) ? d.frequentFlyer : [{ airline: "", number: "" }];
+
+    return `
+      ${status}
+      <form class="fd-form" novalidate>
+        <fieldset>
+          <legend>PASSPORT</legend>
+          <div class="fd-row">
+            ${field("title", "Title", `<select id="fd_title" name="title">${opt(o.titles || [], d.title, "Choose…")}</select>`)}
+            ${field("surname", "Surname / last name", input("surname", d.surname, 'autocomplete="family-name"'))}
+            ${field("givenNames", "Given names (first and middle)", input("givenNames", d.givenNames, 'autocomplete="given-name"'))}
+          </div>
+          <div class="fd-row">
+            ${field("dateOfBirth", "Date of birth", input("dateOfBirth", d.dateOfBirth, 'type="date"'))}
+            ${field("passportSex", "Sex on passport", `<select id="fd_passportSex" name="passportSex">${opt(o.sex || [], d.passportSex, "Choose…")}</select>`)}
+          </div>
+          <div class="fd-row">
+            ${field("passportNumber", "Passport number",
+              input("passportNumber", d.passportNumberMasked, 'autocomplete="off" spellcheck="false"'),
+              d.hasPassportNumber ? "Shown hidden for privacy. Leave it as it is to keep the number we have, or type a new one." : "")}
+            ${field("passportCountry", "Issuing country", input("passportCountry", d.passportCountry, 'autocomplete="country-name"'))}
+            ${field("passportExpiry", "Expiry date", input("passportExpiry", d.passportExpiry, 'type="date"') + `<div class="fd-warn" id="fd_expiryWarn" style="display:none;"></div>`)}
+          </div>
+          <div class="fd-field" data-field="passportPhoto">
+            <label for="fd_passportPhoto">Photo of ${whose} passport photo page</label>
+            <div class="fd-photo">
+              <img class="fd-photo-preview" id="fd_photoPreview" alt="Selected passport photo">
+              <div class="fd-photo-meta">
+                ${d.hasPassportPhoto ? `
+                  <span class="fd-photo-pill fd-photo-pill--${attrEsc(d.photoStatus)}">${
+                    d.photoStatus === "verified" ? "ACCEPTED" : d.photoStatus === "rejected" ? "NOT ACCEPTED" : "CHECKING"}</span><br>
+                  <button type="button" class="fd-link-btn" id="fd_photoView">View the photo on file</button><br>
+                  <span style="font-size:12px; color:#777;">${d.photoStatus === "rejected" ? "Choose a new photo:" : "To replace it, choose a new photo:"}</span><br>` : ""}
+                <input type="file" id="fd_passportPhoto" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf" style="margin-top:6px;">
+                <div class="fd-hint" style="font-size:12px; color:#777; margin-top:6px; max-width:420px;">The page with the photo and details. All four corners in shot, no glare, and the two lines of code at the bottom clearly readable. JPG, PNG or PDF. We check it automatically as soon as you save, and our team checks it again when your flights are booked.</div>
+              </div>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>AIRPORTS</legend>
+          <div class="fd-row">
+            ${field("departureAirport", "Preferred departure airport", input("departureAirport", d.departureAirport, 'placeholder="e.g. Los Angeles (LAX)"'), "The airport you'd like to fly out from to start the program.")}
+            ${field("returnAirport", "Preferred return airport", input("returnAirport", d.returnAirport, 'placeholder="Leave blank if the same"'), "Only if you're flying home to a different airport.")}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>FREQUENT FLYER PROGRAMS</legend>
+          <div id="fd_ffRows">
+            ${ff.map((r, i) => ffRowHtml(r, i)).join("")}
+          </div>
+          <button type="button" class="fd-link-btn" id="fd_ffAdd">+ Add another program</button>
+          <div class="fd-hint" style="font-size:12px; color:#777; margin-top:4px;">Optional. Leave blank if ${who === "you" ? "you don't" : "they don't"} have one.</div>
+        </fieldset>
+
+        <fieldset>
+          <legend>MEALS & SEATING</legend>
+          <div class="fd-row">
+            ${field("specialMeal", "Special meal on flights", `<select id="fd_specialMeal" name="specialMeal">${opt(o.meals || [], d.specialMeal, "Choose…")}</select>`)}
+            ${field("seatPreference", "Seat preference", `<select id="fd_seatPreference" name="seatPreference">${opt(o.seats || [], d.seatPreference, "Choose…")}</select>`, "Airlines don't guarantee seats, but xtravel will request it.")}
+          </div>
+          ${field("dietaryNotes", "Dietary requirements or allergies", `<textarea id="fd_dietaryNotes" name="dietaryNotes" placeholder="e.g. severe nut allergy, coeliac">${attrEsc(d.dietaryNotes || "")}</textarea>`)}
+          <div style="height:14px;"></div>
+          ${field("seatingNotes", "Other seating requests", `<textarea id="fd_seatingNotes" name="seatingNotes" placeholder="e.g. sit with another student, extra legroom for medical reasons">${attrEsc(d.seatingNotes || "")}</textarea>`)}
+        </fieldset>
+
+        <div class="fd-field" data-field="consent">
+          <label class="fd-consent" style="font-weight:400;">
+            <input type="checkbox" name="consent" id="fd_consent">
+            <span>I confirm these details are correct and match the passport, and I agree Pacific Discovery can share them with our travel agent, xtravel, to book flights. I understand the passport photo is checked by an automated tool to confirm it shows a passport photo page.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="fd-submit">${d.submittedAt ? "UPDATE FLIGHT DETAILS" : "SAVE FLIGHT DETAILS"}</button>
+        <div class="fd-result" aria-live="polite"></div>
+      </form>`;
+  }
+
+  // File → { mime, data(base64) }. Images are redrawn to JPEG, long edge
+  // 2000px (plenty to read a passport). Safari decodes HEIC here too; other
+  // browsers can't, so they get a clear "use a JPG" message instead.
+  async function preparePassportPhoto(file) {
+    const MAX_PDF = 4 * 1024 * 1024;
+    const toB64 = (blob) => new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1] || "");
+      r.onerror = () => reject(new Error("That file couldn't be read."));
+      r.readAsDataURL(blob);
+    });
+    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+      if (file.size > MAX_PDF) throw new Error("That PDF is over 4 MB. Please upload a photo (JPG or PNG) instead.");
+      return { mime: "application/pdf", data: await toB64(file) };
+    }
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error("That photo format isn't supported here. Please upload a JPG or PNG (on iPhone, a screenshot of the photo works)."));
+        i.src = url;
+      });
+      const scale = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight));
+      const w = Math.max(1, Math.round(img.naturalWidth * scale));
+      const h = Math.max(1, Math.round(img.naturalHeight * scale));
+      if (Math.min(w, h) < 400) throw new Error("That image is too small to read. Please upload a clearer photo.");
+      const c = document.createElement("canvas");
+      c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      const blob = await new Promise(res => c.toBlob(res, "image/jpeg", 0.85));
+      if (!blob) throw new Error("That photo couldn't be processed. Please try another.");
+      return { mime: "image/jpeg", data: await toB64(blob) };
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function ffRowHtml(r, i) {
+    return `
+      <div class="fd-ff-row">
+        <input name="ffAirline" aria-label="Airline or program ${i + 1}" placeholder="Airline / program (e.g. United MileagePlus)" value="${attrEsc((r && r.airline) || "")}">
+        <input name="ffNumber" aria-label="Membership number ${i + 1}" placeholder="Membership number" value="${attrEsc((r && r.number) || "")}">
+        <button type="button" class="fd-link-btn fd-ff-remove" aria-label="Remove">Remove</button>
+      </div>`;
+  }
+
+  function wireFlightDetailsForm(mount, data) {
+    const form = mount.querySelector("form");
+    const max = (data.options && data.options.maxFrequentFlyer) || 4;
+    const rows = mount.querySelector("#fd_ffRows");
+    const addBtn = mount.querySelector("#fd_ffAdd");
+
+    const syncAdd = () => { addBtn.style.display = rows.children.length >= max ? "none" : ""; };
+    addBtn.addEventListener("click", () => {
+      rows.insertAdjacentHTML("beforeend", ffRowHtml({}, rows.children.length));
+      syncAdd();
+    });
+    rows.addEventListener("click", (e) => {
+      if (!e.target.classList.contains("fd-ff-remove")) return;
+      const row = e.target.closest(".fd-ff-row");
+      if (rows.children.length > 1) row.remove();
+      else row.querySelectorAll("input").forEach(i => { i.value = ""; });
+      syncAdd();
+    });
+    syncAdd();
+
+    // Passport photo: shrink images in the browser so the upload stays well
+    // under Netlify's ~6 MB request limit. PDFs go as-is (4 MB cap).
+    let pendingPhoto = null;
+    const photoInput = form.querySelector("#fd_passportPhoto");
+    const photoPreview = form.querySelector("#fd_photoPreview");
+    const photoWrap = form.querySelector('.fd-field[data-field="passportPhoto"]');
+    const photoError = (msg) => {
+      photoWrap.querySelectorAll(".fd-error").forEach(n => n.remove());
+      photoWrap.classList.toggle("fd-invalid", Boolean(msg));
+      if (msg) photoWrap.insertAdjacentHTML("beforeend", `<div class="fd-error">${attrEsc(msg)}</div>`);
+    };
+    photoInput.addEventListener("change", async () => {
+      pendingPhoto = null;
+      photoPreview.style.display = "none";
+      photoError("");
+      const file = photoInput.files && photoInput.files[0];
+      if (!file) return;
+      try {
+        pendingPhoto = await preparePassportPhoto(file);
+        if (pendingPhoto.mime !== "application/pdf") {
+          photoPreview.src = "data:" + pendingPhoto.mime + ";base64," + pendingPhoto.data;
+          photoPreview.style.display = "block";
+        }
+      } catch (err) {
+        photoInput.value = "";
+        photoError(err.message || "That file couldn't be read. Please try a JPG, PNG or PDF.");
+      }
+    });
+    const viewBtn = form.querySelector("#fd_photoView");
+    if (viewBtn) viewBtn.addEventListener("click", async () => {
+      const win = window.open("", "_blank");   // open now so popup blockers allow it
+      try {
+        const res = await fetch(`/.netlify/functions/flight-details?${enrolmentQuery()}&view=passport-photo`);
+        const out = await res.json();
+        if (!res.ok || !out.url) throw new Error(out.error || "Couldn't open the photo.");
+        if (win) win.location = out.url; else location.href = out.url;
+      } catch (err) {
+        if (win) win.close();
+        photoError(err.message);
+      }
+    });
+
+    // Clear the masked passport number when the user starts typing a new one.
+    const pn = form.querySelector("#fd_passportNumber");
+    pn.addEventListener("focus", () => { if (pn.value.includes("•")) pn.select(); });
+
+    // Six-month validity warning, measured from the program end date.
+    const exp = form.querySelector("#fd_passportExpiry");
+    const warn = form.querySelector("#fd_expiryWarn");
+    const checkExpiry = () => {
+      warn.style.display = "none";
+      const end = portalData && portalData.program_end_date;
+      if (!exp.value || !end) return;
+      const endDate = /^\d+$/.test(String(end)) ? new Date(Number(end)) : new Date(String(end).slice(0, 10) + "T12:00:00Z");
+      if (isNaN(endDate)) return;
+      const limit = new Date(endDate); limit.setUTCMonth(limit.getUTCMonth() + 6);
+      if (new Date(exp.value + "T12:00:00Z") < limit) {
+        warn.textContent = "Many countries need your passport to be valid for at least 6 months after you leave. This one expires sooner than that, so please check with the Pacific Discovery team or renew it.";
+        warn.style.display = "block";
+      }
+    };
+    exp.addEventListener("change", checkExpiry);
+    checkExpiry();
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector(".fd-submit");
+      const result = form.querySelector(".fd-result");
+      form.querySelectorAll(".fd-error").forEach(n => n.remove());
+      form.querySelectorAll(".fd-invalid").forEach(n => n.classList.remove("fd-invalid"));
+      result.textContent = "";
+
+      const val = (n) => (form.elements[n] ? form.elements[n].value : "");
+      const airlines = [...form.querySelectorAll('input[name="ffAirline"]')];
+      const numbers = [...form.querySelectorAll('input[name="ffNumber"]')];
+      const body = {
+        title: val("title"),
+        surname: val("surname"),
+        givenNames: val("givenNames"),
+        dateOfBirth: val("dateOfBirth"),
+        passportSex: val("passportSex"),
+        passportNumber: val("passportNumber"),
+        passportCountry: val("passportCountry"),
+        passportExpiry: val("passportExpiry"),
+        departureAirport: val("departureAirport"),
+        returnAirport: val("returnAirport"),
+        frequentFlyer: airlines.map((a, i) => ({ airline: a.value, number: numbers[i] ? numbers[i].value : "" })),
+        specialMeal: val("specialMeal"),
+        dietaryNotes: val("dietaryNotes"),
+        seatPreference: val("seatPreference"),
+        seatingNotes: val("seatingNotes"),
+        consent: form.elements.consent.checked,
+        passportPhoto: pendingPhoto
+      };
+
+      btn.disabled = true;
+      btn.textContent = "SAVING...";
+      try {
+        const res = await fetch(`/.netlify/functions/flight-details?${enrolmentQuery()}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const out = await res.json().catch(() => ({}));
+        if (res.status === 400 && out.errors) {
+          let first = null;
+          for (const [name, msg] of Object.entries(out.errors)) {
+            const wrap = form.querySelector(`.fd-field[data-field="${name}"]`);
+            if (!wrap) continue;
+            wrap.classList.add("fd-invalid");
+            wrap.insertAdjacentHTML("beforeend", `<div class="fd-error">${attrEsc(msg)}</div>`);
+            if (!first) first = wrap;
+          }
+          result.innerHTML = `<span class="fd-error">Please fix the highlighted fields.</span>`;
+          if (first) first.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+        if (!res.ok) {
+          result.innerHTML = `<span class="fd-error">${attrEsc(out.error || "We couldn't save your details. Please try again.")}</span>`;
+          return;
+        }
+        // Saved: reload the form from the server so the passport number is
+        // masked again, and clear the alert.
+        await mountFlightDetailsForm();
+        const section = document.getElementById("flightDetailsSection");
+        if (section) {
+          section.classList.remove("info-section--alert");
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      } catch (err) {
+        result.innerHTML = `<span class="fd-error">We couldn't save your details. Please check your connection and try again.</span>`;
+      } finally {
+        if (btn.isConnected) {
+          btn.disabled = false;
+          btn.textContent = flightDetailsState.data && flightDetailsState.data.details && flightDetailsState.data.details.submittedAt ? "UPDATE FLIGHT DETAILS" : "SAVE FLIGHT DETAILS";
+        }
+      }
+    });
   }
 
   function applyMessageBoardBadge() {
@@ -3647,6 +4124,7 @@
       safeRun("assignTileColors",       () => assignTileColors());
       safeRun("applyMessageBoardBadge", () => applyMessageBoardBadge());
       safeRun("applyInsuranceBadge", () => applyInsuranceBadge());
+      safeRun("checkFlightDetailsStatus", () => checkFlightDetailsStatus());
       safeRun("loadSection",            () => loadSection("trip_information_content"));
       safeRun("showInstallPrompt",      () => showInstallPrompt());
       safeRun("showDesktopQr",          () => showDesktopQr());
@@ -3905,25 +4383,10 @@
         </div>`;
     }
 
-    // Student Fact Find For Flights — Typeform embed rendered at the top of
-    // the tab, above the visa/flight/insurance rich-text sections. The embed
-    // <script> can't run from innerHTML, so ensureTypeformScript() loads
-    // embed.js after this markup is injected (see destination_overview_content).
-    const factFind = `
-      <div class="info-section">
-        <div class="info-section-label">STUDENT FACT FIND FOR FLIGHTS</div>
-        <div class="info-section-body">
-          <p>This fact-find is compulsory so our travel agent can book internal flights for your program. This will also allow The Travellist to support you in booking your long haul flights.</p>
-          <div style="text-align:center;">
-            <div data-tf-live="01KYV067225FZ2180Z98331G19"></div>
-          </div>
-        </div>
-      </div>`;
-
     return `
       <div class="info-sections">
+        ${flightDetailsSectionHtml()}
         ${insuranceSection()}
-        ${factFind}
         ${section("FLIGHT INFORMATION",    p.flight_information)}
         ${section("VISA INFORMATION",      p.visa_information)}
       </div>
@@ -4363,8 +4826,9 @@
         // styled by the `.info-section-body a` CSS rule.
         content.innerHTML = loadFlightsAndInsurance();
         content.style.opacity = 1;
-        ensureTypeformScript();
         applyReadMoreClamping(content);
+        markInsuranceSeen();
+        await mountFlightDetailsForm();
         return;
       }
 
