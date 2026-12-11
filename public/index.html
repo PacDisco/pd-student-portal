@@ -2323,7 +2323,8 @@
     .arrival-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .arrival-row { background: #f2fbfd; border-left: 3px solid #55BBD2; padding: 10px 12px; }
     .arrival-label { display: block; font-size: 11px; letter-spacing: 1px; color: #777; text-transform: uppercase; margin-bottom: 4px; }
-    .arrival-value { font-size: 15px; font-weight: 600; color: #212121; }
+    .arrival-value { font-size: 15px; font-weight: 600; color: #212121; display: block; }
+    .arrival-sub { font-size: 13px; color: #444; display: block; margin-top: 2px; }
     .ticket-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid #e5e7eb; background: #fafafa; }
     .ticket-row .ticket-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 14px; }
     .ticket-row .ticket-meta { font-weight: 400; font-size: 12px; color: #777; }
@@ -3545,14 +3546,27 @@
     const a = flightDocsState.arrival;
     if (!section || !mount) return;
     if (!a) { section.style.display = "none"; return; }
-    const row = (label, v) => v ? `<div class="arrival-row"><span class="arrival-label">${label}</span><span class="arrival-value">${attrEsc(v)}</span></div>` : "";
+    const row = (label, v, sub) => v ? `<div class="arrival-row"><span class="arrival-label">${label}</span><span class="arrival-value">${attrEsc(v)}</span>${sub ? `<span class="arrival-sub">${attrEsc(sub)}</span>` : ""}</div>` : "";
+    // Times are local time at the airport, stored with a Z: format in UTC so
+    // the viewer's own timezone never shifts them.
+    const parse = (v) => {
+      if (!v) return null;
+      const s = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T00:00:00Z" : (/^\d+$/.test(v) ? Number(v) : v);
+      const d = new Date(s);
+      return isNaN(d) ? null : d;
+    };
+    const day = (d) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const time = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" }).replace(" AM", "am").replace(" PM", "pm");
+    const start = parse(a.start), end = parse(a.end), dep = parse(a.departureDate);
+    const windowText = start ? (end ? `${time(start)} – ${time(end)}` : `from ${time(start)}`) : "";
     mount.innerHTML = `
       <div class="arrival-grid">
-        ${row("Arrival window", a.window)}
+        ${start ? row("Arrive on", day(start), windowText + " local time") : ""}
         ${row("Arrive at", a.airport)}
+        ${dep ? row("Depart on", day(dep)) : ""}
         ${row("Fly home from", a.departureAirport)}
       </div>
-      <p style="margin-bottom:0;">Your flights need to land ${a.airport ? "at " + attrEsc(a.airport) + " " : ""}within the arrival window${a.departureAirport ? ", and your return flight should leave from " + attrEsc(a.departureAirport) : ""}. If you're booking your own flights, email the flights you're planning to <a href="mailto:info@pacificdiscovery.org">info@pacificdiscovery.org</a> for approval before you pay.</p>`;
+      <p style="margin-bottom:0;">${start ? `Please book flights that land${a.airport ? " at " + attrEsc(a.airport) : ""} between <strong>${attrEsc(windowText.replace(/^from /, ""))}</strong> on ${attrEsc(day(start))}` : "Please book flights that match these details"}${dep && a.departureAirport ? `, and a return flight from ${attrEsc(a.departureAirport)} on ${attrEsc(day(dep))}` : ""}. If you're booking your own flights, email the flights you're planning to <a href="mailto:info@pacificdiscovery.org">info@pacificdiscovery.org</a> for approval before you pay.</p>`;
     section.style.display = "";
   }
 

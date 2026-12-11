@@ -5,8 +5,10 @@
 // listed on the deal in `flight_documents` (JSON).
 //
 // GET ?dealId&portalId&programName&programTuition       → { documents: [...], arrival }
-//      arrival = { window, airport, departureAirport } — the program arrival
-//      details the team sets on the Flights dashboard (deal properties).
+//      arrival = { start, end, airport, departureDate, departureAirport } — the
+//      program arrival details the team sets on the Flights dashboard (deal
+//      properties). start/end are local time at the airport, stored with a Z:
+//      format them in UTC, never the viewer's timezone.
 // GET  ...&file=<fileId>                                → { url } short-lived
 //      download link, only for a file listed on the caller's own deal.
 //
@@ -18,7 +20,10 @@ import { authenticate, authError } from "./_shared/auth.js";
 import { hubspotHeaders, resolveEnrolmentsForEmail } from "./_shared/deal.js";
 
 const DOCS_PROPERTY = "flight_documents";
-const ARRIVAL_PROPS = ["program_arrival_window", "program_arrival_airport", "program_departure_airport"];
+const ARRIVAL_PROPS = [
+  "program_arrival_window_start", "program_arrival_window_end", "program_arrival_airport",
+  "program_departure_date", "program_departure_airport"
+];
 
 const json = (statusCode, payload) => ({
   statusCode,
@@ -80,11 +85,13 @@ export async function handler(event) {
     const p = deal.properties || {};
     const t = v => String(v || "").trim();
     const arrival = {
-      window: t(p.program_arrival_window),
+      start: t(p.program_arrival_window_start),
+      end: t(p.program_arrival_window_end),
       airport: t(p.program_arrival_airport),
+      departureDate: t(p.program_departure_date),
       departureAirport: t(p.program_departure_airport)
     };
-    const hasArrival = Boolean(arrival.window || arrival.airport || arrival.departureAirport);
+    const hasArrival = Object.values(arrival).some(Boolean);
     return json(200, { dealId: String(dealId), documents, arrival: hasArrival ? arrival : null });
   } catch (err) {
     console.error("[get-flight-documents]", err?.message || err);

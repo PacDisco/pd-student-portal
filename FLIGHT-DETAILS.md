@@ -113,4 +113,12 @@ The travel agent or PD uploads tickets and itineraries on the PD dashboard's **F
 
 ## Program arrival details
 
-The team sets each program's **arrival window**, **arrival airport** and **departure airport** on the Flights dashboard, for the whole program or for one student. They're stored on the deal (`program_arrival_window`, `program_arrival_airport`, `program_departure_airport`). `get-flight-documents.js` returns them as `arrival`, and the portal shows a **Program arrival & departure** section at the top of VISAS, FLIGHTS & INSURANCE. That section also reminds students booking their own flights to get approval from info@ first. It's hidden until at least one value is set.
+On the Flights dashboard the team sets each program's **arrival window** (a date with from and to times), **arrival airport**, **departure date** and **departure airport**, either for the whole program or for one student. They're stored on the deal:
+- `program_arrival_window_start` and `program_arrival_window_end` (date and time)
+- `program_arrival_airport`
+- `program_departure_date` (date)
+- `program_departure_airport`
+
+Arrival times are **local time at the airport**. They're stored as that wall-clock time with a Z and always formatted in UTC, so nobody's timezone shifts them.
+
+`get-flight-documents.js` returns these values as `arrival`. The portal shows a **Program arrival & departure** section at the top of VISAS, FLIGHTS & INSURANCE. It reads like "Arrive on Mon, Feb 1, 2027, 8:00am – 2:00pm local time", and reminds students booking their own flights to get approval from info@ first. It's hidden until at least one value is set.
