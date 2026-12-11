@@ -2328,6 +2328,7 @@
 
     .info-section--alert { border-top-color: #c0392b; }
     .fd-status { font-size: 13px; padding: 10px 14px; margin-bottom: 18px; }
+    .fd-intro { font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
     .fd-status--todo { background: #fdecea; color: #8e2a20; }
     .fd-status--done { background: #eaf6ee; color: #1e6b3a; }
     .fd-status--review { background: #fff6e0; color: #6b4a00; }
@@ -2338,6 +2339,11 @@
     .fd-photo-pill--pending_review { background: #fff6e0; color: #6b4a00; }
     .fd-photo-pill--verified { background: #eaf6ee; color: #1e6b3a; }
     .fd-photo-pill--rejected { background: #fdecea; color: #8e2a20; }
+    .fd-scan { font-size: 13px; margin-top: 8px; padding: 8px 10px; max-width: 460px; }
+    .fd-scan--busy { background: #f3f4f6; color: #555; }
+    .fd-scan--ok { background: #eaf6ee; color: #1e6b3a; }
+    .fd-scan--bad { background: #fdecea; color: #8e2a20; }
+    .fd-autofilled { background: #f2fbfd !important; border-color: #55BBD2 !important; }
     .fd-form fieldset { border: 0; padding: 0; margin: 0 0 22px; }
     .fd-form legend { font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #288195; margin-bottom: 10px; padding: 0; }
     .fd-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 14px; }
@@ -3534,11 +3540,56 @@
 
     const ff = (d.frequentFlyer && d.frequentFlyer.length) ? d.frequentFlyer : [{ airline: "", number: "" }];
 
+    // Self-booking approval goes by email to info@, pre-filled so the team
+    // can see which student and program it's about.
+    const program = (portalData && (portalData.program_name || portalData.portal_title)) || "";
+    const student = (data.studentName || "").trim();
+    const mailSubject = `Flight approval request${student ? " – " + student : ""}${program ? " – " + program : ""}`;
+    const mailBody = [
+      "Hi Pacific Discovery team,",
+      "",
+      `I'd like to book my own flights${program ? " for " + program : ""}. Here are the flights I'm planning to book:`,
+      "",
+      "Outbound flight (airline, flight number, date, departure and arrival times):",
+      "",
+      "Return flight (airline, flight number, date, departure and arrival times):",
+      "",
+      "Thanks,",
+      student
+    ].join("\n");
+    const approvalHref = `mailto:info@pacificdiscovery.org?subject=${encodeURIComponent(mailSubject)}&body=${encodeURIComponent(mailBody)}`;
+    const intro = `
+      <div class="fd-intro">
+        <strong>How flight booking works.</strong> Our travel agent, xtravel, will be in touch when it's time to book ${data.onBehalf ? "flights" : "your flights"}.
+        You're welcome to book ${data.onBehalf ? "flights" : "your own flights"} instead, but please <strong>get approval from Pacific Discovery before you book</strong>,
+        so we can confirm the arrival and departure times work with the program. Email the flights you're planning to book to
+        <a href="${attrEsc(approvalHref)}">info@pacificdiscovery.org</a> and we'll confirm before you pay for anything.
+        Please still fill in this form either way.
+      </div>`;
+
     return `
+      ${intro}
       ${status}
       <form class="fd-form" novalidate>
         <fieldset>
           <legend>PASSPORT</legend>
+          <div class="fd-field" data-field="passportPhoto">
+            <label for="fd_passportPhoto">Photo of ${whose} passport photo page</label>
+            <div class="fd-photo">
+              <img class="fd-photo-preview" id="fd_photoPreview" alt="Selected passport photo">
+              <div class="fd-photo-meta">
+                ${d.hasPassportPhoto ? `
+                  <span class="fd-photo-pill fd-photo-pill--${attrEsc(d.photoStatus)}">${
+                    d.photoStatus === "verified" ? "ACCEPTED" : d.photoStatus === "rejected" ? "NOT ACCEPTED" : "CHECKING"}</span><br>
+                  <button type="button" class="fd-link-btn" id="fd_photoView">View the photo on file</button><br>
+                  <span style="font-size:12px; color:#777;">${d.photoStatus === "rejected" ? "Choose a new photo:" : "To replace it, choose a new photo:"}</span><br>` : ""}
+                <input type="file" id="fd_passportPhoto" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf" style="margin-top:6px;">
+                <div class="fd-scan" id="fd_scanStatus" aria-live="polite" style="display:none;"></div>
+                <div class="fd-hint" style="font-size:12px; color:#777; margin-top:6px; max-width:420px;">Start here: we'll read the name, date of birth, passport number and expiry off the passport and fill them in below. The page with the photo and details. All four corners in shot, no glare, and the two lines of code at the bottom clearly readable. JPG, PNG or PDF. We check it automatically as soon as you save, and our team checks it again when your flights are booked.</div>
+              </div>
+            </div>
+          </div>
+          <div style="height:14px;"></div>
           <div class="fd-row">
             ${field("title", "Title", `<select id="fd_title" name="title">${opt(o.titles || [], d.title, "Choose…")}</select>`)}
             ${field("surname", "Surname / last name", input("surname", d.surname, 'autocomplete="family-name"'))}
@@ -3554,21 +3605,6 @@
               d.hasPassportNumber ? "Shown hidden for privacy. Leave it as it is to keep the number we have, or type a new one." : "")}
             ${field("passportCountry", "Issuing country", input("passportCountry", d.passportCountry, 'autocomplete="country-name"'))}
             ${field("passportExpiry", "Expiry date", input("passportExpiry", d.passportExpiry, 'type="date"') + `<div class="fd-warn" id="fd_expiryWarn" style="display:none;"></div>`)}
-          </div>
-          <div class="fd-field" data-field="passportPhoto">
-            <label for="fd_passportPhoto">Photo of ${whose} passport photo page</label>
-            <div class="fd-photo">
-              <img class="fd-photo-preview" id="fd_photoPreview" alt="Selected passport photo">
-              <div class="fd-photo-meta">
-                ${d.hasPassportPhoto ? `
-                  <span class="fd-photo-pill fd-photo-pill--${attrEsc(d.photoStatus)}">${
-                    d.photoStatus === "verified" ? "ACCEPTED" : d.photoStatus === "rejected" ? "NOT ACCEPTED" : "CHECKING"}</span><br>
-                  <button type="button" class="fd-link-btn" id="fd_photoView">View the photo on file</button><br>
-                  <span style="font-size:12px; color:#777;">${d.photoStatus === "rejected" ? "Choose a new photo:" : "To replace it, choose a new photo:"}</span><br>` : ""}
-                <input type="file" id="fd_passportPhoto" accept="image/jpeg,image/png,image/heic,image/heif,application/pdf" style="margin-top:6px;">
-                <div class="fd-hint" style="font-size:12px; color:#777; margin-top:6px; max-width:420px;">The page with the photo and details. All four corners in shot, no glare, and the two lines of code at the bottom clearly readable. JPG, PNG or PDF. We check it automatically as soon as you save, and our team checks it again when your flights are booked.</div>
-              </div>
-            </div>
           </div>
         </fieldset>
 
@@ -3702,11 +3738,86 @@
           photoPreview.src = "data:" + pendingPhoto.mime + ";base64," + pendingPhoto.data;
           photoPreview.style.display = "block";
         }
+        scanPhoto(pendingPhoto);
       } catch (err) {
         photoInput.value = "";
         photoError(err.message || "That file couldn't be read. Please try a JPG, PNG or PDF.");
       }
     });
+    // AI check as soon as a photo is picked: is it a passport bio page, and
+    // what name does it show? Fills the name fields; the student confirms.
+    // Nothing is saved here; the photo is checked again on save.
+    const scanStatus = form.querySelector("#fd_scanStatus");
+    let scanSeq = 0;
+    const FIELD_NAMES_AUTOFILL = ["surname", "givenNames", "dateOfBirth", "passportNumber", "passportExpiry"];
+    const showScan = (cls, html) => {
+      scanStatus.className = "fd-scan" + (cls ? " fd-scan--" + cls : "");
+      scanStatus.innerHTML = html;
+      scanStatus.style.display = html ? "block" : "none";
+    };
+    async function scanPhoto(photo) {
+      const seq = ++scanSeq;
+      showScan("busy", "Checking your photo…");
+      let out = null;
+      try {
+        const res = await fetch(`/.netlify/functions/flight-details?${enrolmentQuery()}&action=scan`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ passportPhoto: photo })
+        });
+        out = await res.json().catch(() => null);
+        if (!res.ok) { if (seq === scanSeq) showScan("bad", attrEsc((out && out.error) || "That file couldn't be checked.")); return; }
+      } catch (e) { out = null; }
+      if (seq !== scanSeq) return;                         // a newer photo was picked
+      if (!out || !out.status) { showScan("", ""); return; } // couldn't check now; it's checked on save
+      if (out.status === "rejected") {
+        showScan("bad", `${attrEsc(out.reason || "This doesn't look like a passport photo page.")} Please choose another photo.`);
+        return;
+      }
+      const FIELDS = [
+        ["surname", "Surname"], ["givenNames", "Given names"], ["dateOfBirth", "Date of birth"],
+        ["passportNumber", "Passport number"], ["passportExpiry", "Expiry date"]
+      ];
+      const norm = v => String(v || "").trim().toUpperCase().replace(/\s+/g, " ");
+      const filled = [], conflicts = [];
+      for (const [name, label] of FIELDS) {
+        const scanned = String(out[name] || "").trim();
+        if (!scanned) continue;
+        const el = form.elements[name];
+        const cur = el.value.trim();
+        // A masked passport number (••••••678) can only be compared on its last 3.
+        const masked = name === "passportNumber" && cur.includes("•");
+        const matches = masked ? norm(scanned).slice(-3) === norm(cur).slice(-3) : norm(cur) === norm(scanned);
+        if (!cur) filled.push([name, label, scanned]);
+        else if (!matches) conflicts.push([name, label, scanned]);
+      }
+      const apply = (list) => {
+        for (const [name, , value] of list) {
+          const el = form.elements[name];
+          el.value = value;
+          el.classList.add("fd-autofilled");
+          el.dispatchEvent(new Event("change"));        // re-runs the 6-month expiry warning
+        }
+      };
+      apply(filled);
+      const parts = ["✓ This looks like a passport photo page."];
+      if (filled.length) parts.push(`We've filled in ${filled.map(f => f[1].toLowerCase()).join(", ")} from it. Please check each one is exactly right.`);
+      if (conflicts.length) {
+        parts.push(`Some details are different from what's entered below:<br>` +
+          conflicts.map(([, label, v]) => `${attrEsc(label)}: the passport shows <strong>${attrEsc(v)}</strong>`).join("<br>") +
+          `<br><button type="button" class="fd-link-btn" id="fd_useScan">Use the passport's details</button>`);
+      } else if (!filled.length && FIELDS.some(([n]) => out[n])) {
+        parts.push("The details below match it.");
+      }
+      showScan("ok", parts.join(" "));
+      const useBtn = form.querySelector("#fd_useScan");
+      if (useBtn) useBtn.addEventListener("click", () => {
+        apply(conflicts);
+        showScan("ok", "✓ Details updated from the passport. Please check each one is exactly right.");
+      });
+    }
+    FIELD_NAMES_AUTOFILL.forEach(n => form.elements[n].addEventListener("input", e => e.target.classList.remove("fd-autofilled")));
+
     const viewBtn = form.querySelector("#fd_photoView");
     if (viewBtn) viewBtn.addEventListener("click", async () => {
       const win = window.open("", "_blank");   // open now so popup blockers allow it

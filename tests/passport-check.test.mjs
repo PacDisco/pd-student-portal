@@ -5,7 +5,7 @@
 // The API is mocked; nothing here calls Anthropic.
 
 import assert from "node:assert/strict";
-import { parseVerdict, decide, buildRequest, checkPassportPhoto } from "../netlify/functions/_shared/passport-check.js";
+import { parseVerdict, decide, buildRequest, checkPassportPhoto, scanPassportPhoto } from "../netlify/functions/_shared/passport-check.js";
 
 let passed = 0;
 async function test(name, fn) {
@@ -16,7 +16,7 @@ async function test(name, fn) {
 const reply = (text) => async () => new Response(JSON.stringify({ content: [{ type: "text", text }] }), { status: 200 });
 
 await test("parses plain, fenced and noisy JSON; rejects junk", () => {
-  assert.deepEqual(parseVerdict('{"is_passport_bio_page":"yes","reason_for_student":""}'), { answer: "yes", reason: "" });
+  assert.deepEqual(parseVerdict('{"is_passport_bio_page":"yes","reason_for_student":""}'), { answer: "yes", reason: "", surname: "", givenNames: "", dateOfBirth: "", passportNumber: "", passportExpiry: "" });
   assert.equal(parseVerdict('```json\n{"is_passport_bio_page": "NO", "reason_for_student": "Cover only."}\n```').answer, "no");
   assert.equal(parseVerdict("I think yes"), null);
   assert.equal(parseVerdict('{"is_passport_bio_page":"maybe"}'), null);
@@ -62,6 +62,28 @@ await test("mocked API: verified, rejected, error, timeout", async () => {
   globalThis.fetch = (url, { signal }) => new Promise((_, reject) =>
     signal.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))));
   assert.equal(await checkPassportPhoto({ mime: "image/jpeg", base64: "A" }, { timeoutMs: 50 }), null);
+});
+
+await test("names: read on a bio page, cleaned, never returned for a non-bio page", () => {
+  const v = parseVerdict('{"is_passport_bio_page":"yes","surname":"O\'Brien-Núñez","given_names":"Anna  Mai<<1"}');
+  assert.equal(v.surname, "O'Brien-Núñez");
+  assert.equal(v.givenNames, "Anna Mai");
+  const n = parseVerdict('{"is_passport_bio_page":"no","surname":"Smith","given_names":"John"}');
+  assert.equal(n.surname, "");
+  assert.equal(n.givenNames, "");
+});
+
+await test("scan returns the result plus names", async () => {
+  process.env.ANTHROPIC_API_KEY = "test";
+  globalThis.fetch = reply('{"is_passport_bio_page":"yes","reason_for_student":"","surname":"NGUYEN","given_names":"ANNA MAI","date_of_birth":"2007-04-02","passport_number":"a1234 5678","date_of_expiry":"2031-01-01"}');
+  assert.deepEqual(await scanPassportPhoto({ mime: "image/jpeg", base64: "A" }),
+    { result: { status: "verified", reason: "" }, surname: "NGUYEN", givenNames: "ANNA MAI",
+      dateOfBirth: "2007-04-02", passportNumber: "A12345678", passportExpiry: "2031-01-01" });
+  globalThis.fetch = reply('{"is_passport_bio_page":"yes","passport_number":"<<<","date_of_birth":"02/04/2007","date_of_expiry":"soon"}');
+  const bad = await scanPassportPhoto({ mime: "image/jpeg", base64: "A" });
+  assert.equal(bad.passportNumber, "");
+  assert.equal(bad.dateOfBirth, "");   // ambiguous D/M → left for the student
+  assert.equal(bad.passportExpiry, "");
 });
 
 console.log(`passport-check: ${passed} passed`);

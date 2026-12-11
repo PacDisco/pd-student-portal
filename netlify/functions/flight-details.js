@@ -11,6 +11,10 @@
 // session token; the deal id from the browser is only honoured when it's one
 // of the caller's own deals (resolveEnrolmentsForEmail enforces that).
 //
+// POST ...&action=scan, body { passportPhoto } → { status, reason, surname,
+//      givenNames, dateOfBirth, passportNumber, passportExpiry } — runs the
+//      AI check on a photo the student has just picked, before saving, so the
+//      form can fill those fields in. Saves nothing.
 // GET  ...&view=passport-photo → { url } short-lived signed link to the
 //      student's passport photo (HubSpot private file).
 //
@@ -28,7 +32,7 @@
 
 import { authenticate, authError } from "./_shared/auth.js";
 import { hubspotHeaders, resolveEnrolmentsForEmail, fetchContactsForDeal } from "./_shared/deal.js";
-import { checkPassportPhoto } from "./_shared/passport-check.js";
+import { checkPassportPhoto, scanPassportPhoto } from "./_shared/passport-check.js";
 import {
   P, READ_PROPERTIES, MEAL_OPTIONS, SEAT_OPTIONS, SEX_OPTIONS, TITLE_OPTIONS, MAX_FREQUENT_FLYER,
   toClient, fromClient, pickStudentContact, decodePhoto, overallStatus
@@ -56,6 +60,19 @@ export async function handler(event) {
 
   let identity;
   try { identity = await authenticate(event); } catch (e) { return authError(e); }
+
+  // Scan-only: needs a signed-in user but no HubSpot lookups, which keeps it
+  // fast. Nothing is stored; the photo is checked again when the form is saved.
+  if (method === "POST" && (event.queryStringParameters || {}).action === "scan") {
+    let body;
+    try { body = JSON.parse(event.body || "{}"); } catch { return json(400, { error: "Invalid JSON body" }); }
+    const photo = decodePhoto(body.passportPhoto);
+    if (photo.error) return json(400, { error: photo.error });
+    const scan = await scanPassportPhoto({ mime: photo.mime, base64: photo.buffer.toString("base64") }, { timeoutMs: 8500 });
+    if (!scan) return json(200, { status: null });
+    const { result, ...fields } = scan;
+    return json(200, { status: result.status, reason: result.reason, ...fields });
+  }
 
   if (!process.env.HUBSPOT_API_KEY) return json(500, { error: "HubSpot is not configured" });
 

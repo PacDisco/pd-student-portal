@@ -4,6 +4,8 @@ Lives at the top of **VISAS, FLIGHTS & INSURANCE**. It replaces the old Typeform
 
 ## What students see
 
+- At the top of the section: xtravel will be in touch when it's time to book flights. Students can book their own flights, but must get approval from Pacific Discovery first by emailing info@pacificdiscovery.org. The address is a link that opens an email with the subject (student name and program) and a template for the outbound and return flights already filled in.
+
 - A red **"Flight details needed"** banner above the tiles, plus a **FLIGHT DETAILS** badge on the VISAS, FLIGHTS & INSURANCE tile. Both stay until the form is submitted (the server checks `flight_details_submitted_at` on every page load, so the alert follows the student across devices).
 - The form collects title, name exactly as on the passport, date of birth, sex on the passport, passport number, issuing country and expiry, **a photo of the passport photo page**, departure and return airports, up to 4 frequent flyer programmes, airline special meal, dietary notes, seat preference and other seating requests. The student must also consent to the details being shared with xtravel.
 - The form warns (without blocking) when the passport expires less than 6 months after `program_end_date`. It refuses passports that have already expired.
@@ -11,7 +13,17 @@ Lives at the top of **VISAS, FLIGHTS & INSURANCE**. It replaces the old Typeform
 
 ## Passport photo check (AI)
 
-The AI answers **one question: is this the bio page of a passport?** It doesn't read, store or compare the passport details. A person reviews the photo against the booking when flights are booked.
+The AI does two things:
+1. It answers **is this the bio page of a passport?**
+2. It reads the **surname, given names, date of birth, passport number and expiry** so the form can fill them in.
+
+It doesn't read anything else, and it doesn't compare the photo with what was typed. A person reviews the photo against the booking when flights are booked.
+
+**Fill-in:** the photo upload is at the top of the passport section. Picking a photo sends it to `flight-details?action=scan`, which runs the check and returns those five fields without saving anything.
+- Empty fields are filled in and highlighted, and the student is asked to check each one.
+- If the student has already entered something different, the form lists the passport's values with a "Use the passport's details" button. It never overwrites what was typed. A stored passport number is compared on its last 3 characters only, because it's masked.
+- Values the model can't read confidently, or dates that could be read either way (e.g. 02/04/2007), are left blank for the student to fill in.
+- If the scan rejects the file, the student sees the reason straight away. The photo is checked again when the form is saved, so each photo costs two API calls.
 
 - **Model:** Claude Haiku 5.5 (`claude-haiku-5-5`) through the Anthropic API. Override it with `PASSPORT_CHECK_MODEL`.
 - **When it runs:** alongside the HubSpot upload when the student saves, with a 6-second limit so the request stays inside Netlify's 10-second function limit.
