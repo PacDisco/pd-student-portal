@@ -2320,6 +2320,10 @@
     .flight-alert.flight-alert--info strong { color: #1f6b7c; }
     .flight-alert--info .flight-alert-btn { background: #288195; }
     .tickets-list { display: flex; flex-direction: column; gap: 10px; }
+    .arrival-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .arrival-row { background: #f2fbfd; border-left: 3px solid #55BBD2; padding: 10px 12px; }
+    .arrival-label { display: block; font-size: 11px; letter-spacing: 1px; color: #777; text-transform: uppercase; margin-bottom: 4px; }
+    .arrival-value { font-size: 15px; font-weight: 600; color: #212121; }
     .ticket-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid #e5e7eb; background: #fafafa; }
     .ticket-row .ticket-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 14px; }
     .ticket-row .ticket-meta { font-weight: 400; font-size: 12px; color: #777; }
@@ -3493,7 +3497,7 @@
   // of VISAS, FLIGHTS & INSURANCE, with a "new tickets" banner + tile badge
   // until the student opens that tab.
   // ---------------------------------------------------------------------------
-  let flightDocsState = { dealId: null, documents: [] };
+  let flightDocsState = { dealId: null, documents: [], arrival: null };
 
   function ticketsSeenKey() { return `tickets_seen_${flightDocsState.dealId || ""}`; }
   function newestTicketAt() {
@@ -3521,15 +3525,40 @@
       const res = await fetch(`/.netlify/functions/get-flight-documents?${enrolmentQuery()}`);
       if (!res.ok) return;
       const data = await res.json();
-      flightDocsState = { dealId: data.dealId || null, documents: Array.isArray(data.documents) ? data.documents : [] };
+      flightDocsState = {
+        dealId: data.dealId || null,
+        documents: Array.isArray(data.documents) ? data.documents : [],
+        arrival: data.arrival || null
+      };
     } catch (e) {
       console.warn("[flight-documents] load failed", e);
     }
     applyTicketsAlert();
   }
 
+  // Program arrival window + airports, set by the PD team on the Flights
+  // dashboard. Shown above the tickets so students booking their own flights
+  // know what to aim for.
+  function renderArrival() {
+    const section = document.getElementById("arrivalSection");
+    const mount = document.getElementById("arrivalMount");
+    const a = flightDocsState.arrival;
+    if (!section || !mount) return;
+    if (!a) { section.style.display = "none"; return; }
+    const row = (label, v) => v ? `<div class="arrival-row"><span class="arrival-label">${label}</span><span class="arrival-value">${attrEsc(v)}</span></div>` : "";
+    mount.innerHTML = `
+      <div class="arrival-grid">
+        ${row("Arrival window", a.window)}
+        ${row("Arrive at", a.airport)}
+        ${row("Fly home from", a.departureAirport)}
+      </div>
+      <p style="margin-bottom:0;">Your flights need to land ${a.airport ? "at " + attrEsc(a.airport) + " " : ""}within the arrival window${a.departureAirport ? ", and your return flight should leave from " + attrEsc(a.departureAirport) : ""}. If you're booking your own flights, email the flights you're planning to <a href="mailto:info@pacificdiscovery.org">info@pacificdiscovery.org</a> for approval before you pay.</p>`;
+    section.style.display = "";
+  }
+
   async function mountFlightDocuments() {
     await loadFlightDocuments();
+    renderArrival();
     const section = document.getElementById("flightDocsSection");
     const mount = document.getElementById("flightDocsMount");
     if (!section || !mount) return;
@@ -4591,6 +4620,10 @@
 
     return `
       <div class="info-sections">
+        <div class="info-section" id="arrivalSection" style="display:none;">
+          <div class="info-section-label">PROGRAM ARRIVAL & DEPARTURE</div>
+          <div class="info-section-body" id="arrivalMount"></div>
+        </div>
         <div class="info-section" id="flightDocsSection" style="display:none;">
           <div class="info-section-label">YOUR FLIGHT TICKETS & ITINERARIES</div>
           <div class="info-section-body" id="flightDocsMount"></div>

@@ -110,3 +110,7 @@ The travel agent or PD uploads tickets and itineraries on the PD dashboard's **F
 - New tickets bring up a blue **"Your flight tickets are here"** banner and a **NEW TICKETS** badge on the tile. Both clear once the student opens the tab (tracked per browser).
 - The required HubSpot deal property is `flight_documents` (multi-line text), the same one the dashboard writes.
 - Tests: `node tests/flight-documents.test.mjs`
+
+## Program arrival details
+
+The team sets each program's **arrival window**, **arrival airport** and **departure airport** on the Flights dashboard, for the whole program or for one student. They're stored on the deal (`program_arrival_window`, `program_arrival_airport`, `program_departure_airport`). `get-flight-documents.js` returns them as `arrival`, and the portal shows a **Program arrival & departure** section at the top of VISAS, FLIGHTS & INSURANCE. That section also reminds students booking their own flights to get approval from info@ first. It's hidden until at least one value is set.

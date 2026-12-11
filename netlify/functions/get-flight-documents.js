@@ -4,7 +4,9 @@
 // (pd-dashboard → /api/flight-documents), stored as private HubSpot files and
 // listed on the deal in `flight_documents` (JSON).
 //
-// GET ?dealId&portalId&programName&programTuition       → { documents: [...] }
+// GET ?dealId&portalId&programName&programTuition       → { documents: [...], arrival }
+//      arrival = { window, airport, departureAirport } — the program arrival
+//      details the team sets on the Flights dashboard (deal properties).
 // GET  ...&file=<fileId>                                → { url } short-lived
 //      download link, only for a file listed on the caller's own deal.
 //
@@ -16,6 +18,7 @@ import { authenticate, authError } from "./_shared/auth.js";
 import { hubspotHeaders, resolveEnrolmentsForEmail } from "./_shared/deal.js";
 
 const DOCS_PROPERTY = "flight_documents";
+const ARRIVAL_PROPS = ["program_arrival_window", "program_arrival_airport", "program_departure_airport"];
 
 const json = (statusCode, payload) => ({
   statusCode,
@@ -54,10 +57,10 @@ export async function handler(event) {
       headers
     });
     const dealId = resolved.selected?.id;
-    if (!dealId) return json(200, { documents: [] });
+    if (!dealId) return json(200, { documents: [], arrival: null });
 
     const r = await fetch(
-      `https://api.hubapi.com/crm/v3/objects/deals/${encodeURIComponent(dealId)}?properties=${DOCS_PROPERTY}`,
+      `https://api.hubapi.com/crm/v3/objects/deals/${encodeURIComponent(dealId)}?properties=${[DOCS_PROPERTY, ...ARRIVAL_PROPS].join(",")}`,
       { headers }
     );
     if (!r.ok) throw new Error(`deal read HTTP ${r.status}`);
@@ -74,7 +77,15 @@ export async function handler(event) {
 
     // Newest first.
     documents.sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
-    return json(200, { dealId: String(dealId), documents });
+    const p = deal.properties || {};
+    const t = v => String(v || "").trim();
+    const arrival = {
+      window: t(p.program_arrival_window),
+      airport: t(p.program_arrival_airport),
+      departureAirport: t(p.program_departure_airport)
+    };
+    const hasArrival = Boolean(arrival.window || arrival.airport || arrival.departureAirport);
+    return json(200, { dealId: String(dealId), documents, arrival: hasArrival ? arrival : null });
   } catch (err) {
     console.error("[get-flight-documents]", err?.message || err);
     return json(500, { error: "Couldn't load your flight tickets." });
