@@ -2316,6 +2316,14 @@
       gap: 16px;
     }
     .flight-alert.show { display: flex; }
+    .flight-alert.flight-alert--info { background: #eaf6fb; border-color: #b9e1ee; border-left-color: #288195; }
+    .flight-alert.flight-alert--info strong { color: #1f6b7c; }
+    .flight-alert--info .flight-alert-btn { background: #288195; }
+    .tickets-list { display: flex; flex-direction: column; gap: 10px; }
+    .ticket-row { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px solid #e5e7eb; background: #fafafa; }
+    .ticket-row .ticket-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; font-size: 14px; }
+    .ticket-row .ticket-meta { font-weight: 400; font-size: 12px; color: #777; }
+    .ticket-btn { background: #288195; color: #fff; border: 0; padding: 8px 14px; font-size: 11px; letter-spacing: 1px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; white-space: nowrap; }
     .flight-alert strong { color: #c0392b; }
     .flight-alert-btn {
       flex-shrink: 0;
@@ -2394,6 +2402,11 @@
   <button type="button" class="flight-alert-btn">ADD FLIGHT DETAILS</button>
 </div>
 
+<div id="ticketsAlert" class="flight-alert flight-alert--info" role="status" onclick="loadSection('destination_overview_content')">
+  <span><strong>Your flight tickets are here.</strong> New tickets or itineraries have been added for your program.</span>
+  <button type="button" class="flight-alert-btn">VIEW TICKETS</button>
+</div>
+
 <div class="grid">
 
   <div class="tile" onclick="loadSection('trip_information_content')">
@@ -2409,6 +2422,7 @@
     VISAS, FLIGHTS & INSURANCE
     <span id="insuranceBadge" class="tile-badge tile-badge--alert" style="display:none;">INSURANCE</span>
     <span id="flightBadge" class="tile-badge tile-badge--alert" style="display:none; top:auto; bottom:8px;">FLIGHT DETAILS</span>
+    <span id="ticketsBadge" class="tile-badge" style="display:none; right:auto; left:8px; background:#288195;">NEW TICKETS</span>
   </div>
 
   <div class="tile" onclick="loadSection('travel_information_content')">
@@ -3472,6 +3486,86 @@
     applyInsuranceBadge();
   }
 
+
+  // ---------------------------------------------------------------------------
+  // FLIGHT TICKETS — uploaded by the travel agent / PD on the Flights dashboard,
+  // listed on the enrolment's deal (get-flight-documents.js). Shown at the top
+  // of VISAS, FLIGHTS & INSURANCE, with a "new tickets" banner + tile badge
+  // until the student opens that tab.
+  // ---------------------------------------------------------------------------
+  let flightDocsState = { dealId: null, documents: [] };
+
+  function ticketsSeenKey() { return `tickets_seen_${flightDocsState.dealId || ""}`; }
+  function newestTicketAt() {
+    return flightDocsState.documents.reduce((m, d) => (d.uploadedAt > m ? d.uploadedAt : m), "");
+  }
+  function applyTicketsAlert() {
+    const newest = newestTicketAt();
+    let seen = "";
+    try { seen = localStorage.getItem(ticketsSeenKey()) || ""; } catch (e) { /* private mode */ }
+    const fresh = Boolean(newest) && newest > seen;
+    const banner = document.getElementById("ticketsAlert");
+    const badge = document.getElementById("ticketsBadge");
+    if (banner) banner.classList.toggle("show", fresh);
+    if (badge) badge.style.display = fresh ? "inline-block" : "none";
+  }
+  function markTicketsSeen() {
+    const newest = newestTicketAt();
+    if (!newest) return;
+    try { localStorage.setItem(ticketsSeenKey(), newest); } catch (e) { /* ignore */ }
+    applyTicketsAlert();
+  }
+
+  async function loadFlightDocuments() {
+    try {
+      const res = await fetch(`/.netlify/functions/get-flight-documents?${enrolmentQuery()}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      flightDocsState = { dealId: data.dealId || null, documents: Array.isArray(data.documents) ? data.documents : [] };
+    } catch (e) {
+      console.warn("[flight-documents] load failed", e);
+    }
+    applyTicketsAlert();
+  }
+
+  async function mountFlightDocuments() {
+    await loadFlightDocuments();
+    const section = document.getElementById("flightDocsSection");
+    const mount = document.getElementById("flightDocsMount");
+    if (!section || !mount) return;
+    const docs = flightDocsState.documents;
+    if (!docs.length) { section.style.display = "none"; return; }
+    const when = (v) => {
+      const d = new Date(v);
+      return isNaN(d) ? "" : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    };
+    mount.innerHTML = `
+      <p style="margin-top:0;">Please check your names, dates and flight times carefully, and tell us at <a href="mailto:info@pacificdiscovery.org">info@pacificdiscovery.org</a> straight away if anything looks wrong.</p>
+      <div class="tickets-list">
+        ${docs.map(d => `
+          <div class="ticket-row">
+            <span class="ticket-name">${attrEsc(d.name)}<br><span class="ticket-meta">Added ${attrEsc(when(d.uploadedAt))}</span></span>
+            <button type="button" class="ticket-btn" data-ticket-id="${attrEsc(d.id)}">DOWNLOAD</button>
+          </div>`).join("")}
+      </div>
+      <div class="fd-result" id="ticketsError" aria-live="polite"></div>`;
+    section.style.display = "";
+    mount.querySelectorAll("[data-ticket-id]").forEach(btn => btn.addEventListener("click", async () => {
+      const win = window.open("", "_blank");     // open now so popup blockers allow it
+      try {
+        const res = await fetch(`/.netlify/functions/get-flight-documents?${enrolmentQuery()}&file=${encodeURIComponent(btn.dataset.ticketId)}`);
+        const out = await res.json();
+        if (!res.ok || !out.url) throw new Error(out.error || "Couldn't open the ticket.");
+        if (win) win.location = out.url; else location.href = out.url;
+      } catch (err) {
+        if (win) win.close();
+        const e = document.getElementById("ticketsError");
+        if (e) e.innerHTML = `<span class="fd-error">${attrEsc(err.message)}</span>`;
+      }
+    }));
+    markTicketsSeen();
+  }
+
   function flightDetailsSectionHtml() {
     return `
       <div class="info-section" id="flightDetailsSection">
@@ -4236,6 +4330,7 @@
       safeRun("applyMessageBoardBadge", () => applyMessageBoardBadge());
       safeRun("applyInsuranceBadge", () => applyInsuranceBadge());
       safeRun("checkFlightDetailsStatus", () => checkFlightDetailsStatus());
+      safeRun("loadFlightDocuments", () => loadFlightDocuments());
       safeRun("loadSection",            () => loadSection("trip_information_content"));
       safeRun("showInstallPrompt",      () => showInstallPrompt());
       safeRun("showDesktopQr",          () => showDesktopQr());
@@ -4496,6 +4591,10 @@
 
     return `
       <div class="info-sections">
+        <div class="info-section" id="flightDocsSection" style="display:none;">
+          <div class="info-section-label">YOUR FLIGHT TICKETS & ITINERARIES</div>
+          <div class="info-section-body" id="flightDocsMount"></div>
+        </div>
         ${flightDetailsSectionHtml()}
         ${insuranceSection()}
         ${section("FLIGHT INFORMATION",    p.flight_information)}
@@ -4939,6 +5038,7 @@
         content.style.opacity = 1;
         applyReadMoreClamping(content);
         markInsuranceSeen();
+        mountFlightDocuments();
         await mountFlightDetailsForm();
         return;
       }

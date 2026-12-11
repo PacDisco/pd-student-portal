@@ -100,3 +100,13 @@ This form doesn't send anything to xtravel. To do that, use a HubSpot workflow: 
 - `public/index.html` contains the form, the banner, the tile badge, and the `markInsuranceSeen()` call (see below)
 
 Also fixed: the INSURANCE badge was meant to clear once the tab had been opened, but `markInsuranceSeen()` was never called, so the badge never cleared. Opening the tab now clears it.
+
+## Flight tickets (from the Flights dashboard)
+
+The travel agent or PD uploads tickets and itineraries on the PD dashboard's **Flights** tab (see `FLIGHTS.md` in pd-dashboard). They're stored as private HubSpot files and listed on the **deal** in `flight_documents`.
+
+- `netlify/functions/get-flight-documents.js` returns the list for the student's selected enrolment, and a short-lived download link for a file. It only works for a file listed on the student's own deal.
+- The portal shows a **"Your flight tickets & itineraries"** section at the top of VISAS, FLIGHTS & INSURANCE, with a download button for each file.
+- New tickets bring up a blue **"Your flight tickets are here"** banner and a **NEW TICKETS** badge on the tile. Both clear once the student opens the tab (tracked per browser).
+- The required HubSpot deal property is `flight_documents` (multi-line text), the same one the dashboard writes.
+- Tests: `node tests/flight-documents.test.mjs`
