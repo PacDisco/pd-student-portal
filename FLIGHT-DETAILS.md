@@ -4,7 +4,7 @@ Lives at the top of **VISAS, FLIGHTS & INSURANCE**. It replaces the old Typeform
 
 ## What students see
 
-- At the top of the section: xtravel will be in touch when it's time to book flights. Students can book their own flights, but must get approval from Pacific Discovery first by emailing info@pacificdiscovery.org. The address is a link that opens an email with the subject (student name and program) and a template for the outbound and return flights already filled in.
+- At the top of the section: xtravel will be in touch when it's time to book flights. Students can contact xtravel directly at groups@xtravel.co.nz. Students can book their own flights, but must get approval from Pacific Discovery first by emailing info@pacificdiscovery.org. The address is a link that opens an email with the subject (student name and program) and a template for the outbound and return flights already filled in.
 
 - A red **"Flight details needed"** banner above the tiles, plus a **FLIGHT DETAILS** badge on the VISAS, FLIGHTS & INSURANCE tile. Both stay until the form is submitted (the server checks `flight_details_submitted_at` on every page load, so the alert follows the student across devices).
 - The form collects title, name exactly as on the passport, date of birth, sex on the passport, passport number, issuing country and expiry, **a photo of the passport photo page**, departure and return airports, up to 4 frequent flyer programmes, airline special meal, dietary notes, seat preference and other seating requests. The student must also consent to the details being shared with xtravel.
